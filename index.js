@@ -16,7 +16,7 @@ import { floatColors, COLOR_MODE_LABELS } from './float-colors.js';
 
 const MODULE = 'quick_dock';
 const LOG = '[QuickDock]';
-const VERSION = '1.6.2'; // keep in sync with manifest.json
+const VERSION = '1.6.3'; // keep in sync with manifest.json
 const BASE_URL = new URL('.', import.meta.url);
 const EDGE_MARGIN = 8;       // px between our UI and the screen edge
 const LONG_PRESS_MS = 550;
@@ -63,6 +63,7 @@ const DEFAULTS = Object.freeze({
     cardShadow: true,
     icon: 'fa-solid fa-bolt',
     columns: 4,
+    trayColumns: 0,                  // floating buttons per row in the tray; 0 = as many as fit
     closeOnShortcut: true,
     closeOnTray: true,
     statusDot: true,
@@ -648,6 +649,9 @@ function applyLook() {
     launcher.innerHTML = iconHTML(s.icon || DEFAULTS.icon);
     panel.querySelector('.qd_launcherprev').innerHTML = iconHTML(s.icon || DEFAULTS.icon);
     panel.style.setProperty('--qd-cols', clamp(Number(s.columns) || DEFAULTS.columns, 2, 8));
+    const trayCols = Math.round(Number(s.trayColumns)) || 0;
+    panel.classList.toggle('qd_traycols', trayCols > 0);
+    panel.style.setProperty('--qd-tray-cols', clamp(trayCols, 1, 8));
     launcher.classList.toggle('qd_off', !s.enabled);
     arc.classList.toggle('qd_nolabels', !labelsVisible());
     placeLauncher();
@@ -1716,6 +1720,11 @@ function renderSettings() {
                     <input type="number" id="qd_size" class="text_pole" min="28" max="90" step="1">
                     <label for="qd_cols">ช็อตคัทต่อแถว (แผงตาราง)</label>
                     <input type="number" id="qd_cols" class="text_pole" min="2" max="8" step="1">
+                    <label for="qd_traycols">ปุ่มลอยต่อแถว (ถาด)</label>
+                    <select id="qd_traycols" class="text_pole">
+                        <option value="0">อัตโนมัติ</option>
+                        ${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}">${n}</option>`).join('')}
+                    </select>
                 </div>
                 <div class="qd_set_title">ไอคอนปุ่มหลัก</div>
                 <div class="qd_set_iconrow">
@@ -1902,6 +1911,13 @@ function renderSettings() {
     bindCheck('qd_dot', 'statusDot', updateBadge);
     bindNum('qd_size', 'size', 28, 90);
     bindNum('qd_cols', 'columns', 2, 8);
+    $('qd_traycols').value = String(clamp(Math.round(Number(s.trayColumns)) || 0, 0, 8));
+    $('qd_traycols').addEventListener('change', e => {
+        s.trayColumns = clamp(Math.round(Number(e.target.value)) || 0, 0, 8);
+        save();
+        applyLook();
+        if (isOpen()) placePanel();
+    });
     $('qd_layout').value = s.layout;
     $('qd_layout').addEventListener('change', e => { s.layout = e.target.value === 'grid' ? 'grid' : 'arc'; save(); if (isOpen()) renderPanel(); });
 
