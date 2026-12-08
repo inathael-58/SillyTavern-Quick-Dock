@@ -188,6 +188,15 @@
 }
 #qd_panel .qd_tray.qd_empty { display: none; }
 #qd_panel.qd_editing .qd_tray:has(.qd_slot) { display: flex; }
+/* A fixed number per row (settings: ปุ่มลอยต่อแถว). Columns size to their buttons; on a narrow screen they shrink
+ * rather than push the card past the viewport. Hidden slots are display:none, so they take no cell. */
+#qd_panel.qd_traycols .qd_tray:not(.qd_empty),
+#qd_panel.qd_traycols.qd_editing .qd_tray:has(.qd_slot) {
+    display: grid;
+    grid-template-columns: repeat(var(--qd-tray-cols, 4), minmax(0, max-content));
+    justify-items: center;
+    max-width: none;
+}
 #qd_panel .qd_tray:not(.qd_empty) + .qd_grid:not(:empty) {
     padding-top: 6px;
     border-top: 1px solid color-mix(in srgb, var(--qd-card-border, #555) 60%, transparent);
