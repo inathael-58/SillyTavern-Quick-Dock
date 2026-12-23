@@ -12,6 +12,7 @@
  */
 
 import { installThemePalette } from './theme-palette.js';
+import { elName, fixedBreakers } from './layout-diagnostics.js';
 import { floatColors, COLOR_MODE_LABELS } from './float-colors.js';
 
 const MODULE = 'quick_dock';
@@ -780,26 +781,6 @@ window.addEventListener('unhandledrejection', e => {
     if (String(e.reason?.stack || '').includes(BASE_URL.href)) diag(`unhandled ${e.reason?.message ?? e.reason}`);
 });
 
-function elName(el) {
-    if (!el) return 'null';
-    const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
-    return `${el.tagName?.toLowerCase()}${el.id ? '#' + el.id : ''}${cls}`;
-}
-
-/** Ancestors whose style makes position:fixed follow them instead of the screen, or that hide everything. */
-function fixedBreakers(el) {
-    const out = [];
-    for (let n = el?.parentElement; n; n = n.parentElement) {
-        const cs = getComputedStyle(n);
-        const bad = ['transform', 'perspective', 'filter', 'backdropFilter', 'contain', 'willChange']
-            .filter(k => cs[k] && !['none', 'normal', 'auto', ''].includes(cs[k]))
-            .map(k => `${k}:${cs[k]}`);
-        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') bad.push(`display:${cs.display} visibility:${cs.visibility} opacity:${cs.opacity}`);
-        if (bad.length) out.push(`${elName(n)} {${bad.join('; ')}}`);
-    }
-    return out;
-}
-
 const rectText = el => { const r = el.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`; };
 
 /** Open the dock, measure what is really on screen, close it again, and return a report. */
@@ -834,7 +815,7 @@ async function runDiagnostics() {
         return el.contains(hit) ? 'เห็น' : `ถูกบังโดย ${elName(hit)}`;
     };
     add('กลางปุ่ม/การ์ด', `launcher ${probe(launcher)} · card ${probe(panel)}${items[0] ? ` · arc[0] ${probe(items[0])}` : ''}`);
-    const br = fixedBreakers(panel);
+    const br = fixedBreakers(panel, getComputedStyle);
     add('ตัวบัง fixed', br.length ? br.join(' | ') : 'ไม่มี');
     add('log', '');
     lines.push(...diagLog.slice(Math.max(0, before - 8)).map(x => '  ' + x));
@@ -2056,7 +2037,7 @@ async function reloadWithFreshFiles() {
     try {
         // cache: 'reload' fetches from the server and overwrites the browser's cached copy,
         // so the page reload below picks up the new files.
-        await Promise.all(['index.js', 'theme-palette.js', 'float-colors.js', 'style.css', 'manifest.json'].map(f =>
+        await Promise.all(['index.js', 'theme-palette.js', 'float-colors.js', 'layout-diagnostics.js', 'style.css', 'manifest.json'].map(f =>
             fetch(new URL(f, BASE_URL), { cache: 'reload' }).catch(() => null)));
     } finally {
         location.reload();
