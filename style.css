@@ -408,11 +408,17 @@ body.reduced-motion .qd_flash { animation: none; }
 }
 
 /* ---------------------------------------------------------------- optional looks */
+/* Leave the backdrop visible even with opaque presets. Scope overrides to opted-in surfaces. */
 html.qd-blur #qd_launcher,
-html.qd-blur #qd_arc .qd_btnface,
+html.qd-blur #qd_arc .qd_btnface {
+    background-color: color-mix(in srgb, var(--qd-bg, #1e1e28) min(var(--qd-bg-op, 85%), 70%), transparent) !important;
+    -webkit-backdrop-filter: blur(var(--qd-blur-radius, 12px)) !important;
+    backdrop-filter: blur(var(--qd-blur-radius, 12px)) !important;
+}
 html.qd-card-blur #qd_panel {
-    -webkit-backdrop-filter: blur(var(--SmartThemeBlurStrength, 10px));
-    backdrop-filter: blur(var(--SmartThemeBlurStrength, 10px));
+    background-color: color-mix(in srgb, var(--qd-card-bg, #1e1e28) min(var(--qd-card-bg-op, 92%), 70%), transparent) !important;
+    -webkit-backdrop-filter: blur(var(--qd-card-blur-radius, 12px)) !important;
+    backdrop-filter: blur(var(--qd-card-blur-radius, 12px)) !important;
 }
 html.qd-card-noshadow #qd_panel { box-shadow: none; }
 
@@ -473,8 +479,8 @@ html.qd-imgbare #qd_arc .qd_btnface:has(> .qd_img) {
     --qd-bw: 0px;
     --qd-face-sh: none;
     background-image: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
 }
 html.qd-imgbare #qd_launcher.qd_active:has(> .qd_img) { border-color: transparent; }
 html.qd-imgbare #qd_launcher > .qd_img,
