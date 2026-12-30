@@ -17,7 +17,7 @@ import { floatColors, COLOR_MODE_LABELS } from './float-colors.js';
 
 const MODULE = 'quick_dock';
 const LOG = '[QuickDock]';
-const VERSION = '1.6.3'; // keep in sync with manifest.json
+const VERSION = '1.6.4'; // keep in sync with manifest.json
 const BASE_URL = new URL('.', import.meta.url);
 const EDGE_MARGIN = 8;       // px between our UI and the screen edge
 const LONG_PRESS_MS = 550;
@@ -44,6 +44,7 @@ const DEFAULTS = Object.freeze({
     customColors: Object.freeze({ icon: '#ffffff', bg: '#1e1e28', border: '#777777', accent: '#e18a24', grad: '#7a5cff', cardText: '#dddddd', cardBg: '#1e1e28', cardBorder: '#777777' }),
     bgOpacity: 85,                   // % — button backgrounds
     idleOpacity: 100,                // % — launcher while the dock is closed
+    blurPx: 12,
     blur: false,                     // backdrop blur (costs GPU)
     shadow: true,
     fx: 'ring',                      // hover/press effect, see FX
@@ -60,6 +61,7 @@ const DEFAULTS = Object.freeze({
     cardBgColor: 'auto',
     cardBorderColor: 'auto',
     cardBgOpacity: 92,               // %
+    cardBlurPx: 12,
     cardBlur: false,
     cardShadow: true,
     icon: 'fa-solid fa-bolt',
@@ -183,6 +185,8 @@ function settings() {
     for (const [k, v] of Object.entries(DEFAULTS)) {
         if (s[k] === undefined) s[k] = Array.isArray(v) ? [] : (v && typeof v === 'object') ? { ...v } : v;
     }
+    s.blurPx = Number.isFinite(s.blurPx) ? clamp(Math.round(s.blurPx), 1, 30) : DEFAULTS.blurPx;
+    s.cardBlurPx = Number.isFinite(s.cardBlurPx) ? clamp(Math.round(s.cardBlurPx), 1, 30) : DEFAULTS.cardBlurPx;
     if (!Array.isArray(s.shortcuts)) s.shortcuts = [];
     if (!Array.isArray(s.tray)) s.tray = [];
     s.customColors = { ...DEFAULTS.customColors, ...(s.customColors || {}) };
@@ -625,6 +629,8 @@ function applyLook() {
     set('--qd-card-bg', opaque(card.bg ?? 'var(--SmartThemeBlurTintColor)'));
     set('--qd-card-border', card.border ?? 'var(--SmartThemeBorderColor)');
     set('--qd-card-bg-op', `${clamp(Number.isFinite(Number(s.cardBgOpacity)) ? Number(s.cardBgOpacity) : 92, 0, 100)}%`);
+    set('--qd-blur-radius', `${s.blurPx}px`);
+    set('--qd-card-blur-radius', `${s.cardBlurPx}px`);
     set('--qd-idle-op', String(clamp(Number(s.idleOpacity) || 100, 15, 100) / 100));
     set('--qd-item', `${itemSize()}px`);
     set('--qd-icon', String(clamp(Number(s.iconScale) || DEFAULTS.iconScale, 25, 75) / 100));
@@ -1765,6 +1771,10 @@ function renderSettings() {
                 </div>
                 <label class="checkbox_label"><input type="checkbox" id="qd_shadow"> เงาใต้ปุ่ม</label>
                 <label class="checkbox_label" title="สวยขึ้นแต่กิน GPU โดยเฉพาะบนมือถือ"><input type="checkbox" id="qd_blur"> เบลอพื้นหลังใต้ปุ่ม (กิน GPU)</label>
+                <div class="qd_set_grid">
+                    <label for="qd_blurpx">ระดับเบลอใต้ปุ่ม <output id="qd_blurpx_out"></output></label>
+                    <input type="range" id="qd_blurpx" min="1" max="30" step="1">
+                </div>
                 <div class="qd_set_title">หน้าตาถาด dock (ปุ่มลอย + แถบล่าง)</div>
                 <div class="qd_set_grid">
                     ${colorRow('qd_c_cardtext', 'สีตัวอักษร', 'cardTextColor', 'cardText')}
@@ -1775,6 +1785,10 @@ function renderSettings() {
                 </div>
                 <label class="checkbox_label"><input type="checkbox" id="qd_cardshadow"> เงาใต้ถาด</label>
                 <label class="checkbox_label" title="สวยขึ้นแต่กิน GPU โดยเฉพาะบนมือถือ"><input type="checkbox" id="qd_cardblur"> เบลอพื้นหลังใต้ถาด (กิน GPU)</label>
+                <div class="qd_set_grid">
+                    <label for="qd_cardblurpx">ระดับเบลอใต้ถาด <output id="qd_cardblurpx_out"></output></label>
+                    <input type="range" id="qd_cardblurpx" min="1" max="30" step="1">
+                </div>
                 <div class="qd_set_btns"><div id="qd_look_reset" class="menu_button"><i class="fa-solid fa-rotate-left"></i> คืนค่าหน้าตาเริ่มต้น</div></div>
                 <div class="qd_set_btns">
                     <div id="qd_add_sc" class="menu_button"><i class="fa-solid fa-plus"></i> เพิ่มช็อตคัท</div>
@@ -1843,7 +1857,10 @@ function renderSettings() {
         $(id).addEventListener('input', e => { s[key] = Number(e.target.value); out.textContent = `${s[key]}${unit}`; save(); applyLook(); });
         return show;
     };
-    const showRanges = [bindRange('qd_bgop', 'bgOpacity'), bindRange('qd_idleop', 'idleOpacity'), bindRange('qd_cardop', 'cardBgOpacity'), bindRange('qd_bw', 'borderWidth', 'px'), bindRange('qd_imgscale', 'imageScale')];
+    const showRanges = [
+        bindRange('qd_cardblurpx', 'cardBlurPx', 'px'), bindRange('qd_blurpx', 'blurPx', 'px'),
+        bindRange('qd_bgop', 'bgOpacity'), bindRange('qd_idleop', 'idleOpacity'), bindRange('qd_cardop', 'cardBgOpacity'), bindRange('qd_bw', 'borderWidth', 'px'), bindRange('qd_imgscale', 'imageScale'),
+    ];
     const colorInputs = [['qd_c_icon', 'iconColor', 'icon'], ['qd_c_bg', 'bgColor', 'bg'], ['qd_c_border', 'borderColor', 'border'], ['qd_c_accent', 'accentColor', 'accent'], ['qd_c_grad', 'gradColor', 'grad'],
         ['qd_c_cardtext', 'cardTextColor', 'cardText'], ['qd_c_cardbg', 'cardBgColor', 'cardBg'], ['qd_c_cardborder', 'cardBorderColor', 'cardBorder']];
     const showColors = () => colorInputs.forEach(([id, key, which]) => {
@@ -1880,9 +1897,9 @@ function renderSettings() {
         if (!isOpen()) openPanel();
     });
     $('qd_look_reset').addEventListener('click', () => {
-        for (const k of ['labelMode', 'itemSize', 'iconScale', 'iconColor', 'bgColor', 'borderColor', 'accentColor', 'bgOpacity', 'idleOpacity', 'blur', 'shadow', 'fx',
+        for (const k of ['labelMode', 'itemSize', 'iconScale', 'iconColor', 'bgColor', 'borderColor', 'accentColor', 'bgOpacity', 'idleOpacity', 'blur', 'blurPx', 'shadow', 'fx',
             'shape', 'faceStyle', 'gradColor', 'borderWidth', 'borderStyle', 'glow', 'iconFx', 'imageFit', 'imageScale',
-            'cardTextColor', 'cardBgColor', 'cardBorderColor', 'cardBgOpacity', 'cardBlur', 'cardShadow']) s[k] = DEFAULTS[k];
+            'cardTextColor', 'cardBgColor', 'cardBorderColor', 'cardBgOpacity', 'cardBlur', 'cardBlurPx', 'cardShadow']) s[k] = DEFAULTS[k];
         s.customColors = { ...DEFAULTS.customColors };
         save();
         syncLook();
